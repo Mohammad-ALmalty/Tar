@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Readings - Art Nouveau Tarot</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Quattrocento+Sans:wght@400;700&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Core Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.0/echarts.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --deep-emerald: #1B4D3E;
+            --antique-gold: #D4AF37;
+            --ivory-cream: #F5F5DC;
+            --midnight-blue: #191970;
+            --soft-sage: #9CAF88;
+            --warm-amber: #FFBF00;
+            --lavender-mist: #E6E6FA;
+            --charcoal: #36454F;
+        }
+        
+        body {
+            font-family: 'Quattrocento Sans', sans-serif;
+            background: linear-gradient(135deg, var(--deep-emerald) 0%, var(--midnight-blue) 50%, var(--deep-emerald) 100%);
+            background-attachment: fixed;
+            color: var(--ivory-cream);
+            overflow-x: hidden;
+        }
+        
+        .art-nouveau-title {
+            font-family: 'Oranienbaum', serif;
+            font-weight: 400;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .mystical-text {
+            font-family: 'Cinzel', serif;
+            font-weight: 400;
+        }
+        
+        .spread-card {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .spread-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(212, 175, 55, 0.3);
+            border-color: var(--antique-gold);
+        }
+        
+        .tarot-card {
+            width: 120px;
+            height: 204px;
+            background: var(--ivory-cream);
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tarot-card:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 30px rgba(212, 175, 55, 0.4);
+        }
+        
+        .tarot-card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .spread-layout {
+            display: grid;
+            gap: 20px;
+            justify-items: center;
+            align-items: center;
+            padding: 40px;
+            min-height: 500px;
+        }
+        
+        .celtic-cross {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+        }
+        
+        .three-card {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: 1fr;
+        }
+        
+        .relationship {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+        
+        .career-path {
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+        
+        .card-position {
+            text-align: center;
+            position: relative;
+        }
+        
+        .position-label {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(212, 175, 55, 0.9);
+            color: var(--deep-emerald);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        
+        .reading-panel {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .mystical-button {
+            background: linear-gradient(135deg, var(--antique-gold), var(--warm-amber));
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-family: 'Oranienbaum', serif;
+            font-size: 18px;
+            color: var(--deep-emerald);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+        
+        .mystical-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5);
+            background: linear-gradient(135deg, var(--warm-amber), var(--antique-gold));
+        }
+        
+        .mystical-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+        
+        .nav-link {
+            font-family: 'Oranienbaum', serif;
+            color: var(--ivory-cream);
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--antique-gold);
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .reading-history {
+            background: rgba(245, 245, 220, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .reading-entry {
+            border-left: 4px solid var(--antique-gold);
+            padding-left: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(245, 245, 220, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--antique-gold), var(--warm-amber));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .interpretation-section {
+            background: rgba(245, 245, 220, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .spread-layout {
+                padding: 20px;
+                gap: 15px;
+            }
+            
+            .tarot-card {
+                width: 100px;
+                height: 170px;
+            }
+            
+            .position-label {
+                font-size: 10px;
+                padding: 2px 8px;
+                top: -25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particles Background -->
+    <div id="particles-bg" class="particles-bg"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-black bg-opacity-20 backdrop-blur-md">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="art-nouveau-title text-2xl text-white">✦ Art Nouveau Tarot ✦</div>
+                <div class="flex space-x-4">
+                    <a href="index.html" class="nav-link">Home</a>
+                    <a href="gallery.html" class="nav-link">Gallery</a>
+                    <a href="#" class="nav-link">Advanced Readings</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Header Section -->
+    <section class="pt-24 pb-12 px-6">
+        <div class="container mx-auto max-w-6xl text-center">
+            <h1 class="art-nouveau-title text-5xl md:text-7xl mb-6 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600">
+                Advanced Readings
+            </h1>
+            <p class="text-xl md:text-2xl mb-8 text-lavender-mist leading-relaxed max-w-3xl mx-auto">
+                Explore deeper insights with comprehensive tarot spreads. Each layout is designed to provide 
+                detailed guidance for specific aspects of your life's journey.
+            </p>
+        </div>
+    </section>
+    
+    <!-- Spread Selection -->
+    <section class="py-12 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Choose Your Spread</h2>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Celtic Cross -->
+                <div class="spread-card" data-spread="celtic-cross">
+                    <h3 class="art-nouveau-title text-2xl mb-4 text-antique-gold">Celtic Cross</h3>
+                    <p class="text-sm mb-4">The most comprehensive spread for deep insights into complex situations.</p>
+                    <div class="text-center mb-4">
+                        <span class="bg-antique-gold bg-opacity-20 px-3 py-1 rounded-full text-sm">10 Cards</span>
+                    </div>
+                    <ul class="text-sm space-y-1 mb-6">
+                        <li>• Present situation</li>
+                        <li>• Challenges</li>
+                        <li>• Past influences</li>
+                        <li>• Future possibilities</li>
+                        <li>• Your approach</li>
+                    </ul>
+                    <button class="mystical-button w-full">Select Spread</button>
+                </div>
+                
+                <!-- Relationship Spread -->
+                <div class="spread-card" data-spread="relationship">
+                    <h3 class="art-nouveau-title text-2xl mb-4 text-antique-gold">Relationship</h3>
+                    <p class="text-sm mb-4">Gain insights into your romantic or partnership dynamics.</p>
+                    <div class="text-center mb-4">
+                        <span class="bg-antique-gold bg-opacity-20 px-3 py-1 rounded-full text-sm">6 Cards</span>
+                    </div>
+                    <ul class="text-sm space-y-1 mb-6">
+                        <li>• Your feelings</li>
+                        <li>• Partner's feelings</li>
+                        <li>• Relationship foundation</li>
+                        <li>• Current challenges</li>
+                        <li>• Future potential</li>
+                    </ul>
+                    <button class="mystical-button w-full">Select Spread</button>
+                </div>
+                
+                <!-- Career Path -->
+                <div class="spread-card" data-spread="career-path">
+                    <h3 class="art-nouveau-title text-2xl mb-4 text-antique-gold">Career Path</h3>
+                    <p class="text-sm mb-4">Navigate your professional journey and discover opportunities.</p>
+                    <div class="text-center mb-4">
+                        <span class="bg-antique-gold bg-opacity-20 px-3 py-1 rounded-full text-sm">7 Cards</span>
+                    </div>
+                    <ul class="text-sm space-y-1 mb-6">
+                        <li>• Current position</li>
+                        <li>• Skills & talents</li>
+                        <li>• Opportunities</li>
+                        <li>• Challenges ahead</li>
+                        <li>• Best path forward</li>
+                    </ul>
+                    <button class="mystical-button w-full">Select Spread</button>
+                </div>
+                
+                <!-- Custom Spread Builder -->
+                <div class="spread-card" data-spread="custom">
+                    <h3 class="art-nouveau-title text-2xl mb-4 text-antique-gold">Custom Spread</h3>
+                    <p class="text-sm mb-4">Create your own personalized reading layout.</p>
+                    <div class="text-center mb-4">
+                        <span class="bg-antique-gold bg-opacity-20 px-3 py-1 rounded-full text-sm">3-10 Cards</span>
+                    </div>
+                    <ul class="text-sm space-y-1 mb-6">
+                        <li>• Flexible positions</li>
+                        <li>• Custom questions</li>
+                        <li>• Personalized layout</li>
+                        <li>• Unique insights</li>
+                        <li>• Your design</li>
+                    </ul>
+                    <button class="mystical-button w-full">Create Spread</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Reading Interface -->
+    <section id="reading-interface" class="py-12 px-6 fade-in" style="display: none;">
+        <div class="container mx-auto max-w-6xl">
+            <!-- Progress Bar -->
+            <div class="mb-8">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm text-lavender-mist">Reading Progress</span>
+                    <span id="progress-text" class="text-sm text-antique-gold">0 / 0</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <!-- Spread Layout -->
+            <div class="reading-panel mb-8">
+                <h3 id="spread-title" class="art-nouveau-title text-3xl text-center mb-8 text-antique-gold"></h3>
+                <div id="spread-layout" class="spread-layout">
+                    <!-- Cards will be positioned here -->
+                </div>
+            </div>
+            
+            <!-- Reading Controls -->
+            <div class="text-center mb-8">
+                <button id="shuffle-cards" class="mystical-button mr-4">Shuffle Cards</button>
+                <button id="deal-cards" class="mystical-button mr-4" disabled>Deal Cards</button>
+                <button id="reset-reading" class="mystical-button">Reset Reading</button>
+            </div>
+            
+            <!-- Reading Interpretation -->
+            <div id="reading-interpretation" class="reading-panel" style="display: none;">
+                <h3 class="art-nouveau-title text-2xl mb-6 text-antique-gold">Your Reading Interpretation</h3>
+                <div id="interpretation-content">
+                    <!-- Interpretations will be displayed here -->
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="save-reading" class="mystical-button mr-4">Save Reading</button>
+                    <button id="new-reading" class="mystical-button">New Reading</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Reading History -->
+    <section class="py-12 px-6 fade-in">
+        <div class="container mx-auto max-w-4xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Reading History</h2>
+            <div class="reading-panel">
+                <div id="reading-history" class="reading-history">
+                    <p class="text-center text-charcoal">Your advanced reading history will appear here.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Reading Statistics -->
+    <section class="py-12 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Reading Insights</h2>
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Reading Frequency Chart -->
+                <div class="reading-panel">
+                    <h3 class="art-nouveau-title text-2xl mb-6 text-deep-emerald">Reading Frequency</h3>
+                    <div id="frequency-chart" style="height: 300px;"></div>
+                </div>
+                
+                <!-- Most Drawn Cards -->
+                <div class="reading-panel">
+                    <h3 class="art-nouveau-title text-2xl mb-6 text-deep-emerald">Most Drawn Cards</h3>
+                    <div id="cards-chart" style="height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="py-12 px-6 bg-black bg-opacity-20">
+        <div class="container mx-auto text-center">
+            <p class="text-lavender-mist">&copy; 2024 Art Nouveau Tarot. Designed with mystical elegance.</p>
+        </div>
+    </footer>
+    
+    <script>
+        // Advanced Readings JavaScript
+        let currentSpread = null;
+        let currentReading = [];
+        let dealtCards = [];
+        let readingHistory = JSON.parse(localStorage.getItem('advancedReadingHistory')) || [];
+        
+        // Spread configurations
+        const spreadConfigs = {
+            'celtic-cross': {
+                name: 'Celtic Cross',
+                positions: [
+                    'Present Situation', 'Challenge', 'Past', 'Future', 
+                    'Conscious', 'Unconscious', 'Your Approach', 'External Influences',
+                    'Hopes & Fears', 'Final Outcome'
+                ],
+                layout: 'celtic-cross'
+            },
+            'relationship': {
+                name: 'Relationship Spread',
+                positions: [
+                    'Your Feelings', 'Partner\'s Feelings', 'Relationship Foundation',
+                    'Current Challenge', 'External Influences', 'Future Potential'
+                ],
+                layout: 'relationship'
+            },
+            'career-path': {
+                name: 'Career Path',
+                positions: [
+                    'Current Position', 'Skills & Talents', 'Hidden Opportunities',
+                    'Challenges Ahead', 'Best Path Forward', 'Support System',
+                    'Final Achievement'
+                ],
+                layout: 'career-path'
+            }
+        };
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeParticles();
+            initializeScrollAnimations();
+            setupSpreadSelection();
+            loadReadingHistory();
+            initializeCharts();
+        });
+        
+        // Setup spread selection
+        function setupSpreadSelection() {
+            const spreadCards = document.querySelectorAll('.spread-card');
+            
+            spreadCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const spreadType = card.dataset.spread;
+                    if (spreadType === 'custom') {
+                        showCustomSpreadBuilder();
+                    } else {
+                        selectSpread(spreadType);
+                    }
+                });
+            });
+        }
+        
+        // Select and initialize spread
+        function selectSpread(spreadType) {
+            currentSpread = spreadConfigs[spreadType];
+            if (!currentSpread) return;
+            
+            // Show reading interface
+            document.getElementById('reading-interface').style.display = 'block';
+            document.getElementById('reading-interface').scrollIntoView({ behavior: 'smooth' });
+            
+            // Setup spread layout
+            setupSpreadLayout();
+            
+            // Reset reading state
+            resetReadingState();
+            
+            // Update progress
+            updateProgress(0, currentSpread.positions.length);
+        }
+        
+        // Setup spread layout
+        function setupSpreadLayout() {
+            const layout = document.getElementById('spread-layout');
+            const title = document.getElementById('spread-title');
+            
+            title.textContent = currentSpread.name;
+            layout.className = `spread-layout ${currentSpread.layout}`;
+            layout.innerHTML = '';
+            
+            // Create card positions
+            currentSpread.positions.forEach((position, index) => {
+                const positionDiv = document.createElement('div');
+                positionDiv.className = 'card-position';
+                positionDiv.innerHTML = `
+                    <div class="tarot-card card-back" data-position="${index}"></div>
+                    <div class="position-label">${position}</div>
+                `;
+                layout.appendChild(positionDiv);
+            });
+        }
+        
+        // Reset reading state
+        function resetReadingState() {
+            currentReading = [];
+            dealtCards = [];
+            
+            // Reset buttons
+            document.getElementById('shuffle-cards').disabled = false;
+            document.getElementById('deal-cards').disabled = true;
+            document.getElementById('reading-interpretation').style.display = 'none';
+            
+            // Reset cards
+            const cards = document.querySelectorAll('.tarot-card');
+            cards.forEach(card => {
+                card.className = 'tarot-card card-back';
+                card.style.backgroundImage = '';
+            });
+        }
+        
+        // Shuffle cards animation
+        function shuffleCards() {
+            const cards = document.querySelectorAll('.tarot-card');
+            
+            // Animate shuffle
+            anime({
+                targets: cards,
+                rotateY: [0, 180, 360],
+                scale: [1, 1.1, 1],
+                duration: 1000,
+                delay: anime.stagger(50),
+                easing: 'easeInOutCubic',
+                complete: () => {
+                    document.getElementById('deal-cards').disabled = false;
+                }
+            });
+        }
+        
+        // Deal cards
+        function dealCards() {
+            const positions = document.querySelectorAll('.tarot-card');
+            const totalCards = positions.length;
+            
+            // Draw random cards
+            const drawnCards = [];
+            for (let i = 0; i < totalCards; i++) {
+                drawnCards.push(getRandomCard());
+            }
+            
+            // Animate dealing cards
+            positions.forEach((position, index) => {
+                setTimeout(() => {
+                    const card = drawnCards[index];
+                    const isReversed = Math.random() > 0.7;
+                    
+                    // Add to reading
+                    currentReading.push({
+                        ...card,
+                        position: currentSpread.positions[index],
+                        reversed: isReversed
+                    });
+                    
+                    // Animate card flip
+                    anime({
+                        targets: position,
+                        rotateY: [0, 90],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => {
+                            // Change card image
+                            position.style.backgroundImage = `url('${card.image}')`;
+                            position.style.backgroundSize = 'cover';
+                            position.style.backgroundPosition = 'center';
+                            position.className = 'tarot-card';
+                            
+                            if (isReversed) {
+                                position.style.transform = 'rotate(180deg)';
+                            }
+                            
+                            // Complete flip
+                            anime({
+                                targets: position,
+                                rotateY: [90, isReversed ? 180 : 0],
+                                duration: 300,
+                                easing: 'easeOutCubic'
+                            });
+                        }
+                    });
+                    
+                    // Update progress
+                    updateProgress(index + 1, totalCards);
+                    
+                }, index * 300);
+            });
+            
+            // Show interpretation after all cards are dealt
+            setTimeout(() => {
+                showInterpretation();
+            }, totalCards * 300 + 1000);
+        }
+        
+        // Show interpretation
+        function showInterpretation() {
+            const interpretationDiv = document.getElementById('reading-interpretation');
+            const contentDiv = document.getElementById('interpretation-content');
+            
+            let interpretationHTML = '';
+            
+            currentReading.forEach((card, index) => {
+                const meaning = card.reversed ? card.reversed : card.upright;
+                
+                interpretationHTML += `
+                    <div class="interpretation-section">
+                        <div class="flex items-start gap-4 mb-4">
+                            <img src="${card.image}" alt="${card.name}" class="w-20 h-auto rounded-lg">
+                            <div class="flex-1">
+                                <h4 class="art-nouveau-title text-xl text-deep-emerald mb-2">
+                                    ${card.position}: ${card.name} ${card.reversed ? '(Reversed)' : ''}
+                                </h4>
+                                <p class="text-sm text-charcoal mb-2">${meaning.meaning}</p>
+                                <div class="grid md:grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <strong>Love:</strong> ${meaning.love}
+                                    </div>
+                                    <div>
+                                        <strong>Career:</strong> ${meaning.career}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            contentDiv.innerHTML = interpretationHTML;
+            interpretationDiv.style.display = 'block';
+            
+            // Animate interpretation
+            anime({
+                targets: interpretationDiv,
+                opacity: [0, 1],
+                translateY: [30, 0],
+                duration: 800,
+                easing: 'easeOutCubic'
+            });
+            
+            // Scroll to interpretation
+            interpretationDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Update progress
+        function updateProgress(current, total) {
+            const percentage = (current / total) * 100;
+            document.getElementById('progress-fill').style.width = `${percentage}%`;
+            document.getElementById('progress-text').textContent = `${current} / ${total}`;
+        }
+        
+        // Save reading
+        function saveReading() {
+            const reading = {
+                spread: currentSpread.name,
+                cards: currentReading,
+                date: new Date(),
+                id: Date.now()
+            };
+            
+            readingHistory.unshift(reading);
+            if (readingHistory.length > 20) {
+                readingHistory = readingHistory.slice(0, 20);
+            }
+            
+            localStorage.setItem('advancedReadingHistory', JSON.stringify(readingHistory));
+            loadReadingHistory();
+            updateCharts();
+        }
+        
+        // Load reading history
+        function loadReadingHistory() {
+            const historyContainer = document.getElementById('reading-history');
+            
+            if (readingHistory.length === 0) {
+                historyContainer.innerHTML = '<p class="text-center text-charcoal">Your advanced reading history will appear here.</p>';
+                return;
+            }
+            
+            let historyHTML = '';
+            readingHistory.forEach(reading => {
+                const date = new Date(reading.date).toLocaleDateString();
+                const cardNames = reading.cards.map(card => card.name).slice(0, 3).join(', ') + 
+                                 (reading.cards.length > 3 ? '...' : '');
+                
+                historyHTML += `
+                    <div class="reading-entry">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-semibold text-deep-emerald">${reading.spread}</h4>
+                                <p class="text-sm text-charcoal mt-1">${cardNames}</p>
+                                <p class="text-xs text-gray-500 mt-1">${reading.cards.length} cards</p>
+                            </div>
+                            <span class="text-sm text-gray-500">${date}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyContainer.innerHTML = historyHTML;
+        }
+        
+        // Initialize charts
+        function initializeCharts() {
+            initializeFrequencyChart();
+            initializeCardsChart();
+        }
+        
+        // Initialize frequency chart
+        function initializeFrequencyChart() {
+            const chart = echarts.init(document.getElementById('frequency-chart'));
+            
+            // Process data for last 30 days
+            const last30Days = [];
+            const today = new Date();
+            
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                last30Days.push(date.toLocaleDateString());
+            }
+            
+            const readingCounts = last30Days.map(date => {
+                return readingHistory.filter(reading => 
+                    new Date(reading.date).toLocaleDateString() === date
+                ).length;
+            });
+            
+            const option = {
+                backgroundColor: 'transparent',
+                textStyle: {
+                    color: '#F5F5DC'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: last30Days.map(date => new Date(date).getDate()),
+                    axisLine: { lineStyle: { color: '#D4AF37' } },
+                    axisLabel: { color: '#F5F5DC' }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#D4AF37' } },
+                    axisLabel: { color: '#F5F5DC' },
+                    splitLine: { lineStyle: { color: 'rgba(245, 245, 220, 0.1)' } }
+                },
+                series: [{
+                    data: readingCounts,
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: { color: '#D4AF37', width: 3 },
+                    itemStyle: { color: '#D4AF37' },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0, color: 'rgba(212, 175, 55, 0.3)' },
+                                { offset: 1, color: 'rgba(212, 175, 55, 0.1)' }
+                            ]
+                        }
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        // Initialize cards chart
+        function initializeCardsChart() {
+            const chart = echarts.init(document.getElementById('cards-chart'));
+            
+            // Count card appearances
+            const cardCounts = {};
+            readingHistory.forEach(reading => {
+                reading.cards.forEach(card => {
+                    cardCounts[card.name] = (cardCounts[card.name] || 0) + 1;
+                });
+            });
+            
+            // Get top 10 cards
+            const sortedCards = Object.entries(cardCounts)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                textStyle: {
+                    color: '#F5F5DC'
+                },
+                xAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#D4AF37' } },
+                    axisLabel: { color: '#F5F5DC' },
+                    splitLine: { lineStyle: { color: 'rgba(245, 245, 220, 0.1)' } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: sortedCards.map(([name]) => name),
+                    axisLine: { lineStyle: { color: '#D4AF37' } },
+                    axisLabel: { color: '#F5F5DC', fontSize: 10 }
+                },
+                series: [{
+                    data: sortedCards.map(([, count]) => count),
+                    type: 'bar',
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 1, y2: 0,
+                            colorStops: [
+                                { offset: 0, color: '#D4AF37' },
+                                { offset: 1, color: '#FFBF00' }
+                            ]
+                        }
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        // Update charts
+        function updateCharts() {
+            initializeFrequencyChart();
+            initializeCardsChart();
+        }
+        
+        // Event Listeners
+        document.getElementById('shuffle-cards').addEventListener('click', shuffleCards);
+        document.getElementById('deal-cards').addEventListener('click', dealCards);
+        document.getElementById('reset-reading').addEventListener('click', () => {
+            resetReadingState();
+            updateProgress(0, currentSpread ? currentSpread.positions.length : 0);
+        });
+        document.getElementById('save-reading').addEventListener('click', saveReading);
+        document.getElementById('new-reading').addEventListener('click', () => {
+            document.getElementById('reading-interface').style.display = 'none';
+            resetReadingState();
+        });
+        
+        // Utility functions
+        function getRandomCard() {
+            const allCards = [...tarotCards.major, ...tarotCards.minor];
+            return allCards[Math.floor(Math.random() * allCards.length)];
+        }
+        
+        function initializeParticles() {
+            new p5((p) => {
+                let particles = [];
+                
+                p.setup = () => {
+                    let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+                    canvas.parent('particles-bg');
+                    
+                    for (let i = 0; i < 50; i++) {
+                        particles.push({
+                            x: p.random(p.width),
+                            y: p.random(p.height),
+                            vx: p.random(-0.5, 0.5),
+                            vy: p.random(-0.5, 0.5),
+                            size: p.random(2, 6),
+                            opacity: p.random(0.1, 0.3)
+                        });
+                    }
+                };
+                
+                p.draw = () => {
+                    p.clear();
+                    
+                    particles.forEach(particle => {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        
+                        if (particle.x < 0) particle.x = p.width;
+                        if (particle.x > p.width) particle.x = 0;
+                        if (particle.y < 0) particle.y = p.height;
+                        if (particle.y > p.height) particle.y = 0;
+                        
+                        p.fill(212, 175, 55, particle.opacity * 255);
+                        p.noStroke();
+                        p.ellipse(particle.x, particle.y, particle.size);
+                    });
+                };
+                
+                p.windowResized = () => {
+                    p.resizeCanvas(p.windowWidth, p.windowHeight);
+                };
+            });
+        }
+        
+        function initializeScrollAnimations() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.fade-in').forEach(el => {
+                observer.observe(el);
+            });
+        }
+        
+        function showCustomSpreadBuilder() {
+            alert('Custom Spread Builder coming soon! For now, please select one of the available spreads.');
+        }
+    </script>
+    
+    <!-- Include main.js for card data -->
+    <script src="main.js"></script>
+</body>
+</html>

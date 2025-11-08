@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Art Nouveau Tarot - Mystical Card Readings</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Quattrocento+Sans:wght@400;700&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Core Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/splitting@1.0.6/dist/splitting.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --deep-emerald: #1B4D3E;
+            --antique-gold: #D4AF37;
+            --ivory-cream: #F5F5DC;
+            --midnight-blue: #191970;
+            --soft-sage: #9CAF88;
+            --warm-amber: #FFBF00;
+            --lavender-mist: #E6E6FA;
+            --charcoal: #36454F;
+        }
+        
+        body {
+            font-family: 'Quattrocento Sans', sans-serif;
+            background: linear-gradient(135deg, var(--deep-emerald) 0%, var(--midnight-blue) 50%, var(--deep-emerald) 100%);
+            background-attachment: fixed;
+            color: var(--ivory-cream);
+            overflow-x: hidden;
+        }
+        
+        .art-nouveau-title {
+            font-family: 'Oranienbaum', serif;
+            font-weight: 400;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .mystical-text {
+            font-family: 'Cinzel', serif;
+            font-weight: 400;
+        }
+        
+        .card-container {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        
+        .tarot-card {
+            width: 200px;
+            height: 340px;
+            background: var(--ivory-cream);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tarot-card:hover {
+            transform: rotateY(5deg) rotateX(5deg) translateY(-10px);
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.3);
+        }
+        
+        .card-back {
+            background: linear-gradient(135deg, var(--deep-emerald), var(--midnight-blue));
+            background-image: url('resources/backgrounds/art_nouveau_pattern.png');
+            background-size: cover;
+            background-blend-mode: overlay;
+        }
+        
+        .mystical-button {
+            background: linear-gradient(135deg, var(--antique-gold), var(--warm-amber));
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-family: 'Oranienbaum', serif;
+            font-size: 18px;
+            color: var(--deep-emerald);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+        
+        .mystical-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5);
+            background: linear-gradient(135deg, var(--warm-amber), var(--antique-gold));
+        }
+        
+        .reading-panel {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .card-spread {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+        
+        .interpretation-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, var(--ivory-cream), var(--soft-sage));
+            color: var(--deep-emerald);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+        
+        .nav-link {
+            font-family: 'Oranienbaum', serif;
+            color: var(--ivory-cream);
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--antique-gold);
+        }
+        
+        .typewriter {
+            overflow: hidden;
+            border-right: 2px solid var(--antique-gold);
+            white-space: nowrap;
+            margin: 0 auto;
+            animation: blink-caret 1s step-end infinite;
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: var(--antique-gold) }
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .card-carousel {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding: 20px 0;
+            scroll-behavior: smooth;
+        }
+        
+        .card-carousel::-webkit-scrollbar {
+            height: 8px;
+        }
+        
+        .card-carousel::-webkit-scrollbar-track {
+            background: rgba(245, 245, 220, 0.1);
+            border-radius: 4px;
+        }
+        
+        .card-carousel::-webkit-scrollbar-thumb {
+            background: var(--antique-gold);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particles Background -->
+    <div id="particles-bg" class="particles-bg"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-black bg-opacity-20 backdrop-blur-md">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="art-nouveau-title text-2xl text-white">✦ Art Nouveau Tarot ✦</div>
+                <div class="flex space-x-4">
+                    <a href="#" class="nav-link">Home</a>
+                    <a href="gallery.html" class="nav-link">Gallery</a>
+                    <a href="readings.html" class="nav-link">Advanced Readings</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="min-h-screen flex items-center justify-center pt-20">
+        <div class="text-center max-w-4xl mx-auto px-6">
+            <h1 class="art-nouveau-title text-6xl md:text-8xl mb-6 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600">
+                <span id="typed-title"></span>
+            </h1>
+            <p class="text-xl md:text-2xl mb-8 text-lavender-mist leading-relaxed">
+                Discover the mystical wisdom of tarot through the elegant beauty of Art Nouveau. 
+                Draw cards and receive profound insights in a visually stunning, interactive experience.
+            </p>
+            <button id="start-reading" class="mystical-button text-lg px-8 py-4">
+                ✦ Begin Your Reading ✦
+            </button>
+        </div>
+    </section>
+    
+    <!-- Quick Reading Section -->
+    <section id="reading-section" class="py-20 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Choose Your Reading</h2>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-12">
+                <!-- Single Card Reading -->
+                <div class="reading-panel text-center">
+                    <h3 class="art-nouveau-title text-2xl mb-6 text-deep-emerald">Single Card Draw</h3>
+                    <p class="mb-6 text-charcoal">Receive immediate insight and guidance for your current situation.</p>
+                    <button id="single-card-btn" class="mystical-button">Draw Single Card</button>
+                </div>
+                
+                <!-- Three Card Reading -->
+                <div class="reading-panel text-center">
+                    <h3 class="art-nouveau-title text-2xl mb-6 text-deep-emerald">Three Card Spread</h3>
+                    <p class="mb-6 text-charcoal">Explore your past, present, and future with this classic spread.</p>
+                    <button id="three-card-btn" class="mystical-button">Three Card Reading</button>
+                </div>
+            </div>
+            
+            <!-- Card Display Area -->
+            <div id="card-display" class="card-spread" style="display: none;">
+                <!-- Cards will be dynamically added here -->
+            </div>
+            
+            <!-- Reading Interpretation -->
+            <div id="interpretation" class="reading-panel mt-8" style="display: none;">
+                <h3 class="art-nouveau-title text-2xl mb-4 text-deep-emerald">Your Reading</h3>
+                <div id="reading-text" class="text-charcoal leading-relaxed">
+                    <!-- Interpretation will be displayed here -->
+                </div>
+                <button id="new-reading" class="mystical-button mt-6">Draw New Cards</button>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Featured Cards Carousel -->
+    <section class="py-20 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Featured Major Arcana</h2>
+            <div class="card-carousel" id="featured-carousel">
+                <!-- Cards will be dynamically loaded -->
+            </div>
+        </div>
+    </section>
+    
+    <!-- Reading History -->
+    <section class="py-20 px-6 fade-in">
+        <div class="container mx-auto max-w-4xl">
+            <h2 class="art-nouveau-title text-4xl text-center mb-12 text-antique-gold">Recent Readings</h2>
+            <div id="reading-history" class="reading-panel">
+                <p class="text-center text-charcoal">Your reading history will appear here. Start by drawing some cards!</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Interpretation Modal -->
+    <div id="interpretation-modal" class="interpretation-modal">
+        <div class="modal-content">
+            <button id="close-modal" class="absolute top-4 right-4 text-2xl text-deep-emerald hover:text-antique-gold">&times;</button>
+            <div id="modal-card-image" class="text-center mb-6">
+                <!-- Card image will be displayed here -->
+            </div>
+            <h3 id="modal-card-name" class="art-nouveau-title text-3xl text-center mb-4 text-deep-emerald"></h3>
+            <div id="modal-interpretation" class="text-charcoal leading-relaxed">
+                <!-- Detailed interpretation will be displayed here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="py-12 px-6 bg-black bg-opacity-20">
+        <div class="container mx-auto text-center">
+            <p class="text-lavender-mist">&copy; 2024 Art Nouveau Tarot. Designed with mystical elegance.</p>
+        </div>
+    </footer>
+    
+    <script src="main.js"></script>
+</body>
+</html>

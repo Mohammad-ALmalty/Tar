@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Gallery - Art Nouveau Tarot</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Quattrocento+Sans:wght@400;700&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Core Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --deep-emerald: #1B4D3E;
+            --antique-gold: #D4AF37;
+            --ivory-cream: #F5F5DC;
+            --midnight-blue: #191970;
+            --soft-sage: #9CAF88;
+            --warm-amber: #FFBF00;
+            --lavender-mist: #E6E6FA;
+            --charcoal: #36454F;
+        }
+        
+        body {
+            font-family: 'Quattrocento Sans', sans-serif;
+            background: linear-gradient(135deg, var(--deep-emerald) 0%, var(--midnight-blue) 50%, var(--deep-emerald) 100%);
+            background-attachment: fixed;
+            color: var(--ivory-cream);
+            overflow-x: hidden;
+        }
+        
+        .art-nouveau-title {
+            font-family: 'Oranienbaum', serif;
+            font-weight: 400;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .mystical-text {
+            font-family: 'Cinzel', serif;
+            font-weight: 400;
+        }
+        
+        .card-container {
+            perspective: 1000px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .card-container:hover {
+            transform: translateY(-10px);
+        }
+        
+        .tarot-card {
+            width: 100%;
+            max-width: 200px;
+            height: 340px;
+            background: var(--ivory-cream);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+        
+        .tarot-card:hover {
+            transform: rotateY(5deg) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.3);
+        }
+        
+        .filter-button {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            padding: 10px 20px;
+            color: var(--ivory-cream);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Oranienbaum', serif;
+        }
+        
+        .filter-button:hover,
+        .filter-button.active {
+            background: var(--antique-gold);
+            color: var(--deep-emerald);
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+        
+        .search-input {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            padding: 12px 20px;
+            color: var(--ivory-cream);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+        
+        .search-input::placeholder {
+            color: rgba(245, 245, 220, 0.7);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--antique-gold);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        }
+        
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 30px;
+            padding: 20px 0;
+        }
+        
+        .card-info {
+            background: rgba(245, 245, 220, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, var(--ivory-cream), var(--soft-sage));
+            color: var(--deep-emerald);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+        
+        .nav-link {
+            font-family: 'Oranienbaum', serif;
+            color: var(--ivory-cream);
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--antique-gold);
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+        
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .card-of-day {
+            background: linear-gradient(135deg, var(--antique-gold), var(--warm-amber));
+            color: var(--deep-emerald);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(212, 175, 55, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Particles Background -->
+    <div id="particles-bg" class="particles-bg"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-black bg-opacity-20 backdrop-blur-md">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="art-nouveau-title text-2xl text-white">✦ Art Nouveau Tarot ✦</div>
+                <div class="flex space-x-4">
+                    <a href="index.html" class="nav-link">Home</a>
+                    <a href="#" class="nav-link">Gallery</a>
+                    <a href="readings.html" class="nav-link">Advanced Readings</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Header Section -->
+    <section class="pt-24 pb-12 px-6">
+        <div class="container mx-auto max-w-6xl text-center">
+            <h1 class="art-nouveau-title text-5xl md:text-7xl mb-6 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600">
+                Card Gallery
+            </h1>
+            <p class="text-xl md:text-2xl mb-8 text-lavender-mist leading-relaxed max-w-3xl mx-auto">
+                Explore the complete collection of 78 Art Nouveau tarot cards. Each card has been meticulously redesigned 
+                in the elegant style of Alphonse Mucha, featuring flowing lines, botanical motifs, and mystical beauty.
+            </p>
+        </div>
+    </section>
+    
+    <!-- Card of the Day -->
+    <section class="py-12 px-6 fade-in">
+        <div class="container mx-auto max-w-4xl">
+            <div class="card-of-day text-center">
+                <h2 class="art-nouveau-title text-3xl mb-6">Card of the Day</h2>
+                <div id="card-of-day-content" class="flex flex-col md:flex-row items-center justify-center gap-8">
+                    <!-- Card of the day will be loaded here -->
+                </div>
+                <button id="new-card-of-day" class="mt-6 px-6 py-3 bg-deep-emerald text-ivory-cream rounded-lg hover:bg-opacity-80 transition-all">
+                    Draw New Card
+                </button>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Filter and Search Section -->
+    <section class="py-12 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6 mb-8">
+                <!-- Filter Buttons -->
+                <div class="flex flex-wrap gap-3">
+                    <button class="filter-button active" data-filter="all">All Cards</button>
+                    <button class="filter-button" data-filter="major">Major Arcana</button>
+                    <button class="filter-button" data-filter="cups">Cups</button>
+                    <button class="filter-button" data-filter="wands">Wands</button>
+                    <button class="filter-button" data-filter="swords">Swords</button>
+                    <button class="filter-button" data-filter="pentacles">Pentacles</button>
+                </div>
+                
+                <!-- Search Input -->
+                <div class="relative">
+                    <input type="text" id="search-input" class="search-input w-64" placeholder="Search cards...">
+                    <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-antique-gold">🔍</span>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Gallery Grid -->
+    <section class="pb-20 px-6 fade-in">
+        <div class="container mx-auto max-w-6xl">
+            <div id="gallery-grid" class="gallery-grid">
+                <!-- Cards will be dynamically loaded here -->
+            </div>
+            
+            <!-- No Results Message -->
+            <div id="no-results" class="text-center py-12 hidden">
+                <p class="text-2xl text-lavender-mist mb-4">✦ No cards found ✦</p>
+                <p class="text-lg">Try adjusting your search or filter criteria.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Card Detail Modal -->
+    <div id="card-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 hidden">
+        <div class="modal-content">
+            <button id="close-modal" class="absolute top-4 right-4 text-2xl text-deep-emerald hover:text-antique-gold">&times;</button>
+            
+            <div class="flex flex-col md:flex-row gap-8">
+                <!-- Card Image -->
+                <div class="md:w-1/2 text-center">
+                    <img id="modal-card-image" src="" alt="" class="w-64 h-auto rounded-lg mx-auto shadow-lg">
+                </div>
+                
+                <!-- Card Information -->
+                <div class="md:w-1/2">
+                    <h3 id="modal-card-name" class="art-nouveau-title text-3xl mb-4 text-deep-emerald"></h3>
+                    <div id="modal-card-suit" class="text-lg mb-6 text-charcoal"></div>
+                    
+                    <!-- Keywords -->
+                    <div class="mb-6">
+                        <h4 class="font-bold mb-2 text-deep-emerald">Keywords</h4>
+                        <div id="modal-keywords" class="flex flex-wrap gap-2">
+                            <!-- Keywords will be added here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Meanings -->
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-bold mb-2 text-deep-emerald">Upright Meaning</h4>
+                            <p id="modal-upright" class="text-sm text-charcoal"></p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-2 text-deep-emerald">Reversed Meaning</h4>
+                            <p id="modal-reversed" class="text-sm text-charcoal"></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Insights -->
+                    <div class="mt-6 space-y-4">
+                        <div>
+                            <h4 class="font-bold mb-2 text-deep-emerald">Love</h4>
+                            <p id="modal-love" class="text-sm text-charcoal"></p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-2 text-deep-emerald">Career</h4>
+                            <p id="modal-career" class="text-sm text-charcoal"></p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-2 text-deep-emerald">Advice</h4>
+                            <p id="modal-advice" class="text-sm text-charcoal"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="py-12 px-6 bg-black bg-opacity-20">
+        <div class="container mx-auto text-center">
+            <p class="text-lavender-mist">&copy; 2024 Art Nouveau Tarot. Designed with mystical elegance.</p>
+        </div>
+    </footer>
+    
+    <script>
+        // Gallery-specific JavaScript
+        let allCards = [];
+        let filteredCards = [];
+        let currentFilter = 'all';
+        let currentSearch = '';
+        
+        // Initialize gallery
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeParticles();
+            initializeScrollAnimations();
+            loadAllCards();
+            setupFilters();
+            setupSearch();
+            setupModal();
+            loadCardOfTheDay();
+        });
+        
+        // Load all cards from main.js data structure
+        function loadAllCards() {
+            // Combine major and minor arcana
+            allCards = [...tarotCards.major, ...tarotCards.minor];
+            filteredCards = [...allCards];
+            renderGallery();
+        }
+        
+        // Render gallery grid
+        function renderGallery() {
+            const gallery = document.getElementById('gallery-grid');
+            const noResults = document.getElementById('no-results');
+            
+            if (filteredCards.length === 0) {
+                gallery.innerHTML = '';
+                noResults.classList.remove('hidden');
+                return;
+            }
+            
+            noResults.classList.add('hidden');
+            gallery.innerHTML = '';
+            
+            filteredCards.forEach((card, index) => {
+                const cardElement = createGalleryCard(card);
+                gallery.appendChild(cardElement);
+                
+                // Animate card appearance
+                anime({
+                    targets: cardElement,
+                    opacity: [0, 1],
+                    translateY: [50, 0],
+                    duration: 600,
+                    delay: index * 50,
+                    easing: 'easeOutCubic'
+                });
+            });
+        }
+        
+        // Create gallery card element
+        function createGalleryCard(card) {
+            const cardContainer = document.createElement('div');
+            cardContainer.className = 'card-container fade-in';
+            
+            const innerHTML = `
+                <div class="tarot-card" style="background-image: url('${card.image}'); background-size: cover; background-position: center;">
+                </div>
+                <div class="card-info">
+                    <h3 class="art-nouveau-title text-lg font-semibold mb-2 text-antique-gold">${card.name}</h3>
+                    <p class="text-sm text-ivory-cream mb-3">${card.suit ? `${card.suit} Suit` : 'Major Arcana'}</p>
+                    <div class="flex flex-wrap gap-1 justify-center mb-3">
+                        ${card.keywords.slice(0, 3).map(keyword => 
+                            `<span class="px-2 py-1 bg-antique-gold bg-opacity-20 text-xs rounded-full">${keyword}</span>`
+                        ).join('')}
+                    </div>
+                    <button class="w-full py-2 bg-antique-gold text-deep-emerald rounded-lg hover:bg-warm-amber transition-all text-sm font-semibold">
+                        View Details
+                    </button>
+                </div>
+            `;
+            
+            cardContainer.innerHTML = innerHTML;
+            
+            // Add click event to view details
+            cardContainer.querySelector('button').addEventListener('click', () => {
+                showCardModal(card);
+            });
+            
+            // Add hover effect
+            cardContainer.addEventListener('mouseenter', () => {
+                anime({
+                    targets: cardContainer.querySelector('.tarot-card'),
+                    scale: 1.05,
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+            });
+            
+            cardContainer.addEventListener('mouseleave', () => {
+                anime({
+                    targets: cardContainer.querySelector('.tarot-card'),
+                    scale: 1,
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+            });
+            
+            return cardContainer;
+        }
+        
+        // Setup filter functionality
+        function setupFilters() {
+            const filterButtons = document.querySelectorAll('.filter-button');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active state
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    // Update filter
+                    currentFilter = button.dataset.filter;
+                    applyFilters();
+                });
+            });
+        }
+        
+        // Setup search functionality
+        function setupSearch() {
+            const searchInput = document.getElementById('search-input');
+            
+            searchInput.addEventListener('input', (e) => {
+                currentSearch = e.target.value.toLowerCase();
+                applyFilters();
+            });
+        }
+        
+        // Apply current filters and search
+        function applyFilters() {
+            filteredCards = allCards.filter(card => {
+                // Apply category filter
+                let categoryMatch = true;
+                if (currentFilter !== 'all') {
+                    if (currentFilter === 'major') {
+                        categoryMatch = !card.suit;
+                    } else {
+                        categoryMatch = card.suit && card.suit.toLowerCase() === currentFilter;
+                    }
+                }
+                
+                // Apply search filter
+                let searchMatch = true;
+                if (currentSearch) {
+                    const searchText = `${card.name} ${card.keywords.join(' ')} ${card.suit || ''}`.toLowerCase();
+                    searchMatch = searchText.includes(currentSearch);
+                }
+                
+                return categoryMatch && searchMatch;
+            });
+            
+            renderGallery();
+        }
+        
+        // Setup modal functionality
+        function setupModal() {
+            const modal = document.getElementById('card-modal');
+            const closeBtn = document.getElementById('close-modal');
+            
+            closeBtn.addEventListener('click', () => {
+                modal.classList.add('hidden');
+            });
+            
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        }
+        
+        // Show card modal with details
+        function showCardModal(card) {
+            const modal = document.getElementById('card-modal');
+            
+            // Populate modal content
+            document.getElementById('modal-card-image').src = card.image;
+            document.getElementById('modal-card-image').alt = card.name;
+            document.getElementById('modal-card-name').textContent = card.name;
+            document.getElementById('modal-card-suit').textContent = card.suit ? `${card.suit} Suit` : 'Major Arcana';
+            
+            // Keywords
+            const keywordsContainer = document.getElementById('modal-keywords');
+            keywordsContainer.innerHTML = card.keywords.map(keyword => 
+                `<span class="px-3 py-1 bg-antique-gold text-deep-emerald text-sm rounded-full">${keyword}</span>`
+            ).join('');
+            
+            // Meanings
+            document.getElementById('modal-upright').textContent = card.upright.meaning;
+            document.getElementById('modal-reversed').textContent = card.reversed.meaning;
+            document.getElementById('modal-love').textContent = card.upright.love;
+            document.getElementById('modal-career').textContent = card.upright.career;
+            document.getElementById('modal-advice').textContent = card.upright.advice;
+            
+            // Show modal
+            modal.classList.remove('hidden');
+            
+            // Animate modal
+            anime({
+                targets: '.modal-content',
+                scale: [0.8, 1],
+                opacity: [0, 1],
+                duration: 400,
+                easing: 'easeOutCubic'
+            });
+        }
+        
+        // Load card of the day
+        function loadCardOfTheDay() {
+            const today = new Date().toDateString();
+            const savedCard = localStorage.getItem('cardOfTheDay');
+            const savedDate = localStorage.getItem('cardOfTheDayDate');
+            
+            let cardOfTheDay;
+            if (savedDate === today && savedCard) {
+                cardOfTheDay = JSON.parse(savedCard);
+            } else {
+                cardOfTheDay = allCards[Math.floor(Math.random() * allCards.length)];
+                localStorage.setItem('cardOfTheDay', JSON.stringify(cardOfTheDay));
+                localStorage.setItem('cardOfTheDayDate', today);
+            }
+            
+            displayCardOfTheDay(cardOfTheDay);
+        }
+        
+        // Display card of the day
+        function displayCardOfTheDay(card) {
+            const container = document.getElementById('card-of-day-content');
+            container.innerHTML = `
+                <div class="w-48">
+                    <img src="${card.image}" alt="${card.name}" class="w-full h-auto rounded-lg shadow-lg">
+                </div>
+                <div class="flex-1 text-left">
+                    <h3 class="art-nouveau-title text-2xl mb-2">${card.name}</h3>
+                    <p class="text-lg mb-4">${card.suit ? `${card.suit} Suit` : 'Major Arcana'}</p>
+                    <p class="mb-4">${card.upright.meaning}</p>
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        ${card.keywords.map(keyword => 
+                            `<span class="px-3 py-1 bg-deep-emerald bg-opacity-20 text-sm rounded-full">${keyword}</span>`
+                        ).join('')}
+                    </div>
+                    <button onclick="showCardModal(${JSON.stringify(card).replace(/"/g, '&quot;')})" 
+                            class="px-6 py-2 bg-deep-emerald text-white rounded-lg hover:bg-opacity-80 transition-all">
+                        View Full Details
+                    </button>
+                </div>
+            `;
+        }
+        
+        // New card of the day
+        document.getElementById('new-card-of-day').addEventListener('click', () => {
+            const newCard = allCards[Math.floor(Math.random() * allCards.length)];
+            localStorage.setItem('cardOfTheDay', JSON.stringify(newCard));
+            localStorage.setItem('cardOfTheDayDate', new Date().toDateString());
+            displayCardOfTheDay(newCard);
+        });
+        
+        // Initialize particles (reuse from main.js)
+        function initializeParticles() {
+            new p5((p) => {
+                let particles = [];
+                
+                p.setup = () => {
+                    let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+                    canvas.parent('particles-bg');
+                    
+                    for (let i = 0; i < 50; i++) {
+                        particles.push({
+                            x: p.random(p.width),
+                            y: p.random(p.height),
+                            vx: p.random(-0.5, 0.5),
+                            vy: p.random(-0.5, 0.5),
+                            size: p.random(2, 6),
+                            opacity: p.random(0.1, 0.3)
+                        });
+                    }
+                };
+                
+                p.draw = () => {
+                    p.clear();
+                    
+                    particles.forEach(particle => {
+                        particle.x += particle.vx;
+                        particle.y += particle.vy;
+                        
+                        if (particle.x < 0) particle.x = p.width;
+                        if (particle.x > p.width) particle.x = 0;
+                        if (particle.y < 0) particle.y = p.height;
+                        if (particle.y > p.height) particle.y = 0;
+                        
+                        p.fill(212, 175, 55, particle.opacity * 255);
+                        p.noStroke();
+                        p.ellipse(particle.x, particle.y, particle.size);
+                    });
+                };
+                
+                p.windowResized = () => {
+                    p.resizeCanvas(p.windowWidth, p.windowHeight);
+                };
+            });
+        }
+        
+        // Initialize scroll animations
+        function initializeScrollAnimations() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.fade-in').forEach(el => {
+                observer.observe(el);
+            });
+        }
+    </script>
+    
+    <!-- Include main.js for card data -->
+    <script src="main.js"></script>
+</body>
+</html>
