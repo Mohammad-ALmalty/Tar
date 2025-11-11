@@ -1,0 +1,445 @@
+// Prisma Schema for Library Management System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  LIBRARIAN
+  MEMBER
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PROBATION
+  PENDING_APPROVAL
+  INACTIVE
+}
+
+enum MembershipType {
+  FREE
+  PREMIUM
+  STUDENT
+  TEACHER
+}
+
+enum BookFormat {
+  PHYSICAL
+  EBOOK
+  AUDIOBOOK
+}
+
+enum BookStatus {
+  ACTIVE
+  ARCHIVED
+  DAMAGED
+  LOST
+}
+
+enum BorrowingStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  LOST
+}
+
+enum FineStatus {
+  PENDING
+  PAID
+  WAIVED
+  OVERDUE
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  ONLINE
+  WAIVED
+}
+
+enum BranchStatus {
+  ACTIVE
+  CLOSED
+  MAINTENANCE
+}
+
+enum SecurityEventType {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  PASSWORD_CHANGE
+  MFA_ENABLED
+  MFA_DISABLED
+  ACCOUNT_LOCKED
+  SUSPICIOUS_ACTIVITY
+  UNAUTHORIZED_ACCESS
+}
+
+enum SecurityEventSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// Models
+
+model User {
+  id                    String         @id @default(uuid())
+  username              String         @unique
+  email                 String         @unique
+  phone                 String?        @unique
+  passwordHash          String
+  role                  UserRole
+  status                UserStatus     @default(PENDING_APPROVAL)
+  
+  // MFA
+  mfaEnabled            Boolean        @default(false)
+  mfaSecret             String?
+  mfaBackupCodes        String[]
+  
+  // Security
+  lastPasswordChange    DateTime       @default(now())
+  passwordHistory       String[]
+  failedLoginAttempts   Int            @default(0)
+  accountLockedUntil    DateTime?
+  lastLoginAt           DateTime?
+  lastLoginIp           String?
+  lastLoginDevice       String?
+  
+  // Profile
+  fullName              String?
+  profilePhotoUrl       String?
+  
+  // Timestamps
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  
+  // Relations
+  member                Member?
+  librarian             Librarian?
+  registrationKeys      RegistrationKey[]
+  auditLogs             AuditLog[]
+  securityEvents        SecurityEvent[]
+  borrowingsProcessed   Borrowing[]    @relation("ProcessedBy")
+  finesWaived           Fine[]         @relation("WaivedBy")
+  
+  @@index([email])
+  @@index([username])
+  @@index([role])
+  @@index([status])
+}
+
+model RegistrationKey {
+  id                String         @id @default(uuid())
+  key               String         @unique
+  keyType           UserRole
+  branchId          String?
+  createdBy         String
+  createdByUser     User           @relation(fields: [createdBy], references: [id])
+  usedBy            String?
+  used              Boolean        @default(false)
+  expiresAt         DateTime
+  createdAt         DateTime       @default(now())
+  
+  branch            LibraryBranch? @relation(fields: [branchId], references: [id])
+  
+  @@index([key])
+  @@index([keyType])
+  @@index([used])
+}
+
+model Member {
+  id                    String         @id @default(uuid())
+  userId                String         @unique
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  nationalId            String?        @unique
+  dateOfBirth           DateTime?
+  address               Json?
+  membershipType        MembershipType @default(FREE)
+  membershipStartDate   DateTime       @default(now())
+  membershipExpiryDate  DateTime?
+  
+  readingPreferences    Json?
+  notificationSettings  Json?
+  
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  
+  // Relations
+  borrowings            Borrowing[]
+  fines                 Fine[]
+  reservations          Reservation[]
+  reviews               Review[]
+  readingLists          ReadingList[]
+  
+  @@index([userId])
+  @@index([membershipType])
+}
+
+model Librarian {
+  id                String         @id @default(uuid())
+  userId            String         @unique
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  branchId          String
+  branch            LibraryBranch  @relation(fields: [branchId], references: [id])
+  
+  employeeId        String         @unique
+  hireDate          DateTime       @default(now())
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  @@index([userId])
+  @@index([branchId])
+}
+
+model LibraryBranch {
+  id                String         @id @default(uuid())
+  branchName        String         @unique
+  address           Json
+  phone             String
+  email             String
+  operatingHours    Json
+  capacity          Int
+  status            BranchStatus   @default(ACTIVE)
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  // Relations
+  librarians        Librarian[]
+  books             Book[]
+  registrationKeys  RegistrationKey[]
+  
+  @@index([status])
+}
+
+model Category {
+  id                String         @id @default(uuid())
+  name              String         @unique
+  description       String?
+  parentId          String?
+  parent            Category?      @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children          Category[]     @relation("CategoryHierarchy")
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  // Relations
+  books             Book[]
+  
+  @@index([name])
+}
+
+model Book {
+  id                String         @id @default(uuid())
+  isbn              String         @unique
+  title             String
+  author            String
+  publisher         String?
+  publicationYear   Int?
+  categoryId        String?
+  category          Category?      @relation(fields: [categoryId], references: [id])
+  
+  language          String         @default("English")
+  pages             Int?
+  description       String?
+  coverImageUrl     String?
+  
+  totalCopies       Int            @default(1)
+  availableCopies   Int            @default(1)
+  
+  format            BookFormat     @default(PHYSICAL)
+  fileUrl           String?
+  
+  status            BookStatus     @default(ACTIVE)
+  
+  branchId          String?
+  branch            LibraryBranch? @relation(fields: [branchId], references: [id])
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  // Relations
+  borrowings        Borrowing[]
+  reservations      Reservation[]
+  reviews           Review[]
+  
+  @@index([isbn])
+  @@index([title])
+  @@index([author])
+  @@index([categoryId])
+  @@index([status])
+}
+
+model Borrowing {
+  id                    String         @id @default(uuid())
+  memberId              String
+  member                Member         @relation(fields: [memberId], references: [id])
+  
+  bookId                String
+  book                  Book           @relation(fields: [bookId], references: [id])
+  
+  copyNumber            Int?
+  borrowDate            DateTime       @default(now())
+  expectedReturnDate    DateTime
+  actualReturnDate      DateTime?
+  renewalCount          Int            @default(0)
+  
+  status                BorrowingStatus @default(ACTIVE)
+  
+  librarianId           String?
+  processedBy           User?          @relation("ProcessedBy", fields: [librarianId], references: [id])
+  
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  
+  // Relations
+  fine                  Fine?
+  
+  @@index([memberId])
+  @@index([bookId])
+  @@index([borrowDate])
+  @@index([expectedReturnDate])
+  @@index([status])
+}
+
+model Fine {
+  id                String         @id @default(uuid())
+  borrowingId       String         @unique
+  borrowing         Borrowing      @relation(fields: [borrowingId], references: [id])
+  
+  memberId          String
+  member            Member         @relation(fields: [memberId], references: [id])
+  
+  amount            Float
+  reason            String
+  issueDate         DateTime       @default(now())
+  dueDate           DateTime
+  paymentDate       DateTime?
+  paymentMethod     PaymentMethod?
+  
+  waivedBy          String?
+  waivedByUser      User?          @relation("WaivedBy", fields: [waivedBy], references: [id])
+  waiverReason      String?
+  
+  status            FineStatus     @default(PENDING)
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  @@index([memberId])
+  @@index([status])
+  @@index([issueDate])
+}
+
+model Reservation {
+  id                String         @id @default(uuid())
+  memberId          String
+  member            Member         @relation(fields: [memberId], references: [id])
+  
+  bookId            String
+  book              Book           @relation(fields: [bookId], references: [id])
+  
+  reservationDate   DateTime       @default(now())
+  expiryDate        DateTime
+  notified          Boolean        @default(false)
+  fulfilled         Boolean        @default(false)
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  @@index([memberId])
+  @@index([bookId])
+  @@index([fulfilled])
+}
+
+model Review {
+  id                String         @id @default(uuid())
+  memberId          String
+  member            Member         @relation(fields: [memberId], references: [id])
+  
+  bookId            String
+  book              Book           @relation(fields: [bookId], references: [id])
+  
+  rating            Int
+  comment           String?
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  @@unique([memberId, bookId])
+  @@index([bookId])
+  @@index([rating])
+}
+
+model ReadingList {
+  id                String         @id @default(uuid())
+  memberId          String
+  member            Member         @relation(fields: [memberId], references: [id])
+  
+  name              String
+  description       String?
+  bookIds           String[]
+  isPublic          Boolean        @default(false)
+  
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  
+  @@index([memberId])
+}
+
+model AuditLog {
+  id                String         @id @default(uuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id])
+  
+  action            String
+  entityType        String
+  entityId          String?
+  oldValues         Json?
+  newValues         Json?
+  
+  ipAddress         String?
+  deviceInfo        Json?
+  location          Json?
+  
+  timestamp         DateTime       @default(now())
+  
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([timestamp])
+}
+
+model SecurityEvent {
+  id                String                  @id @default(uuid())
+  userId            String?
+  user              User?                   @relation(fields: [userId], references: [id])
+  
+  eventType         SecurityEventType
+  severity          SecurityEventSeverity
+  details           Json?
+  
+  ipAddress         String?
+  deviceFingerprint String?
+  resolved          Boolean                 @default(false)
+  
+  timestamp         DateTime                @default(now())
+  
+  @@index([userId])
+  @@index([eventType])
+  @@index([severity])
+  @@index([timestamp])
+}
